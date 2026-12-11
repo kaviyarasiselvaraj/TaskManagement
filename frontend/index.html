@@ -1,0 +1,372 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow | Personal Workspace</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="dashboard">
+
+        <aside class="sidebar">
+
+            <div class="brand">
+                <div class="brand-icon">T</div>
+                <h2 class="logo">taskflow<span>.</span></h2>
+            </div>
+
+            <p class="nav-heading">WORKSPACE</p>
+
+            <nav>
+                <a href="#dashboard" class="active">
+                    <span class="nav-icon">◫</span>
+                    <span>Overview</span>
+                </a>
+
+                <a href="#taskForm">
+                    <span class="nav-icon">＋</span>
+                    <span>Create Task</span>
+                </a>
+
+                <a href="#taskList">
+                    <span class="nav-icon">▤</span>
+                    <span>My Tasks</span>
+                </a>
+
+                <a href="#analytics">
+                    <span class="nav-icon">◷</span>
+                    <span>Analytics</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="sidebar-message">
+                    <div class="message-icon">✦</div>
+                    <h3>Stay focused.</h3>
+                    <p>Small steps every day lead to big results.</p>
+                </div>
+
+                <p class="sidebar-footer">PERSONAL WORKSPACE</p>
+            </div>
+
+        </aside>
+
+
+        <main class="main-content" id="dashboard">
+
+            <header class="topbar">
+
+                <div class="header-left">
+                    <p class="welcome">YOUR PERSONAL WORKSPACE</p>
+                    <h1>Good to see you <span>again.</span></h1>
+                    <p class="subtitle">Plan your day. Focus on what matters.</p>
+                </div>
+
+                <div class="header-right">
+                    <div class="workspace-label">
+                        <span class="online-dot"></span>
+                        Personal Workspace
+                    </div>
+
+                    <div class="profile">K</div>
+                </div>
+
+            </header>
+
+
+            <section class="section-intro">
+                <div>
+                    <p class="eyebrow">OVERVIEW</p>
+                    <h2>Your productivity at a glance</h2>
+                </div>
+                <div class="intro-line"></div>
+            </section>
+
+
+            <section class="stats">
+
+                <div class="stat-card total-card">
+                    <div class="stat-top">
+                        <span class="stat-label">TOTAL TASKS</span>
+                        <span class="stat-icon">▤</span>
+                    </div>
+                    <h2 id="totalTasks">0</h2>
+                    <p>All your tasks in one place</p>
+                    <div class="stat-decoration"></div>
+                </div>
+
+                <div class="stat-card pending-card">
+                    <div class="stat-top">
+                        <span class="stat-label">PENDING TASKS</span>
+                        <span class="stat-icon">◷</span>
+                    </div>
+                    <h2 id="pendingTasks">0</h2>
+                    <p>Things waiting for your attention</p>
+                    <div class="stat-decoration"></div>
+                </div>
+
+                <div class="stat-card completed-card">
+                    <div class="stat-top">
+                        <span class="stat-label">COMPLETED TASKS</span>
+                        <span class="stat-icon">✓</span>
+                    </div>
+                    <h2 id="completedTasks">0</h2>
+                    <p>Great work. Keep it going!</p>
+                    <div class="stat-decoration"></div>
+                </div>
+
+            </section>
+
+
+            <!-- DASHBOARD ANALYTICS -->
+
+            <section class="analytics-section" id="analytics">
+
+                <div class="section-intro">
+                    <div>
+                        <p class="eyebrow">PERFORMANCE</p>
+                        <h2>Your productivity insights</h2>
+                    </div>
+                    <div class="intro-line"></div>
+                </div>
+
+                <div class="analytics-grid">
+
+                    <div class="panel analytics-card">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">YOUR PROGRESS</p>
+                                <h2>Task Completion</h2>
+                            </div>
+                            <div class="heading-icon">↗</div>
+                        </div>
+
+                        <div class="completion-info">
+                            <h2 id="completionPercentage">0%</h2>
+                            <p>Tasks completed successfully</p>
+                        </div>
+
+                        <div class="progress-track">
+                            <div class="progress-fill" id="completionProgress" style="width: 0%;"></div>
+                        </div>
+
+                        <p class="analytics-note">
+                            Keep going! Every completed task counts.
+                        </p>
+                    </div>
+
+
+                    <div class="panel analytics-card expired-analytics">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">NEEDS ATTENTION</p>
+                                <h2>Expired Tasks</h2>
+                            </div>
+                            <div class="heading-icon">!</div>
+                        </div>
+
+                        <h2 class="analytics-number" id="expiredTasks">0</h2>
+
+                        <p class="analytics-note">
+                            Tasks that passed their due date.
+                        </p>
+                    </div>
+
+
+                    <div class="panel analytics-card chart-card">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">TASK OVERVIEW</p>
+                                <h2>Task Distribution</h2>
+                            </div>
+                            <div class="heading-icon">▥</div>
+                        </div>
+
+                        <div class="chart-item">
+                            <div class="chart-label">
+                                <span>Pending</span>
+                                <strong id="pendingChartCount">0</strong>
+                            </div>
+
+                            <div class="chart-track">
+                                <div class="chart-fill pending-fill" id="pendingChartBar" style="width: 0%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="chart-item">
+                            <div class="chart-label">
+                                <span>Completed</span>
+                                <strong id="completedChartCount">0</strong>
+                            </div>
+
+                            <div class="chart-track">
+                                <div class="chart-fill completed-fill" id="completedChartBar" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <div class="panel analytics-card today-card">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">DAILY FOCUS</p>
+                                <h2>Today's Tasks</h2>
+                            </div>
+                            <div class="heading-icon">◷</div>
+                        </div>
+
+                        <div id="todayTasks">
+                            <p class="analytics-note">No tasks due today.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+
+            <!-- CREATE TASK -->
+
+            <section class="task-form panel" id="taskForm">
+
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">NEW ENTRY</p>
+                        <h2>Create a new task</h2>
+                        <p class="section-subtitle">
+                            Add the details and keep your work organized.
+                        </p>
+                    </div>
+                    <div class="heading-icon">＋</div>
+                </div>
+
+                <div class="form-grid">
+
+                    <div class="form-field full-width">
+                        <label for="taskTitle">TASK TITLE</label>
+                        <input type="text" id="taskTitle" placeholder="What needs to get done?">
+                    </div>
+
+                    <div class="form-field full-width">
+                        <label for="taskDescription">DESCRIPTION</label>
+                        <textarea id="taskDescription" placeholder="Add a few details about your task..."></textarea>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="taskDate">DUE DATE</label>
+                        <input type="date" id="taskDate">
+                    </div>
+
+                    <div class="form-field">
+                        <label for="taskPriority">PRIORITY LEVEL</label>
+                        <select id="taskPriority">
+                            <option value="">Select Priority</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="form-footer">
+                    <p>✦ Make today count.</p>
+                    <button id="addTaskBtn">
+                        <span>＋</span> Create Task
+                    </button>
+                </div>
+
+            </section>
+
+
+            <!-- MY TASKS -->
+
+            <section class="task-list panel" id="taskList">
+
+                <div class="panel-heading task-list-heading">
+                    <div>
+                        <p class="eyebrow">YOUR WORK</p>
+                        <h2>My Tasks</h2>
+                        <p class="section-subtitle">
+                            Everything you need to stay on top of.
+                        </p>
+                    </div>
+                    <div class="task-heading-icon">▤</div>
+                </div>
+
+
+                <!-- SEARCH AND FILTERS -->
+
+                <div class="task-controls">
+
+                    <div class="search-box">
+                        <input
+                            type="text"
+                            id="searchTask"
+                            placeholder="Search tasks by name or description..."
+                        >
+                    </div>
+
+                    <!-- NEW CALENDAR DATE SEARCH -->
+
+                    <div class="date-search">
+                        <label for="dateSearch">SEARCH BY DUE DATE</label>
+                        <input type="date" id="dateSearch">
+                    </div>
+
+                    <div class="filter-group">
+
+                        <select id="statusFilter">
+                            <option value="All">All Status</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Expired">Expired</option>
+                        </select>
+
+                        <select id="priorityFilter">
+                            <option value="All">All Priorities</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+
+                        <select id="sortTasks">
+                            <option value="default">Default Order</option>
+                            <option value="earliest">Earliest Due Date</option>
+                            <option value="latest">Latest Due Date</option>
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <div id="tasks">
+                    <p>No tasks added yet.</p>
+                </div>
+
+            </section>
+
+
+            <footer class="main-footer">
+                <p>Made for better days. <span>✦</span></p>
+                <p>TaskFlow © 2026</p>
+            </footer>
+
+        </main>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
