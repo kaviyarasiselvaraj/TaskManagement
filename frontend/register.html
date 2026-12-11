@@ -6,56 +6,151 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TaskFlow | Register</title>
     <link rel="stylesheet" href="style.css">
+
+    <style>
+        .password-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .password-wrapper input {
+            width: 100%;
+            padding-right: 45px;
+            box-sizing: border-box;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            padding: 5px;
+            color: #d7b777;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .password-toggle svg {
+            width: 21px;
+            height: 21px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    </style>
 </head>
+
 <body>
 
     <div class="auth-container">
         <div class="auth-card">
+
             <h1>TaskFlow</h1>
             <p>Create your account</p>
 
             <form id="registerForm">
+
                 <div class="form-group">
                     <label for="name">Full Name</label>
-                    <input type="text" id="name" placeholder="Enter your name" required>
+                    <input type="text" id="name"
+                           placeholder="Enter your name" required>
                 </div>
 
                 <div class="form-group">
                     <label for="email">Email</label>
-                    <input type="email" id="email" placeholder="Enter your email" required>
+                    <input type="email" id="email"
+                           placeholder="Enter your email" required>
                 </div>
 
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <input type="password" id="password" placeholder="Create a password" required>
+
+                    <div class="password-wrapper">
+                        <input type="password" id="password"
+                               placeholder="Create a password" required>
+
+                        <button type="button"
+                                class="password-toggle"
+                                id="togglePassword"
+                                aria-label="Show password">
+
+                            <svg viewBox="0 0 24 24">
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit">Create Account</button>
+
             </form>
 
             <p id="message"></p>
 
-            <p>Already have an account?
+            <p>
+                Already have an account?
                 <a href="login.html">Login</a>
             </p>
+
         </div>
     </div>
 
     <script>
+        const passwordInput = document.getElementById("password");
+        const togglePassword = document.getElementById("togglePassword");
+
+        const eyeIcon = `
+            <svg viewBox="0 0 24 24">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                <circle cx="12" cy="12" r="3"/>
+            </svg>
+        `;
+
+        const eyeSlashIcon = `
+            <svg viewBox="0 0 24 24">
+                <path d="M3 3l18 18"/>
+                <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+                <path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3.1 3.9"/>
+                <path d="M6.6 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/>
+            </svg>
+        `;
+
+        togglePassword.addEventListener("click", function() {
+
+            if (passwordInput.type === "password") {
+                passwordInput.type = "text";
+                togglePassword.innerHTML = eyeSlashIcon;
+                togglePassword.setAttribute("aria-label", "Hide password");
+            } else {
+                passwordInput.type = "password";
+                togglePassword.innerHTML = eyeIcon;
+                togglePassword.setAttribute("aria-label", "Show password");
+            }
+
+        });
+
         document.getElementById("registerForm").addEventListener("submit", async function(event) {
+
             event.preventDefault();
 
             const name = document.getElementById("name").value;
             const email = document.getElementById("email").value;
-            const password = document.getElementById("password").value;
+            const password = passwordInput.value;
             const message = document.getElementById("message");
 
             try {
+
                 const response = await fetch("/register", {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
+                    headers: {"Content-Type": "application/json"},
                     body: JSON.stringify({
                         name: name,
                         email: email,
@@ -72,6 +167,7 @@
                     setTimeout(() => {
                         window.location.href = "login.html";
                     }, 1000);
+
                 } else {
                     message.textContent = data.message || "Registration failed!";
                     message.style.color = "red";
@@ -81,6 +177,7 @@
                 message.textContent = "Unable to connect to server!";
                 message.style.color = "red";
             }
+
         });
     </script>
 

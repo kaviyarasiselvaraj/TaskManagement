@@ -269,9 +269,6 @@ def update_task(task_id):
         if task["status"] == "Expired":
             return jsonify({"message": "Expired tasks cannot be edited"}), 400
 
-        if task["status"] == "Completed":
-            return jsonify({"message": "Completed tasks cannot be edited"}), 400
-
         title = data.get("title", task["title"])
         description = data.get("description", task["description"])
         due_date = data.get("due_date", task["due_date"])
@@ -320,7 +317,7 @@ def update_task(task_id):
 # ---------------- COMPLETE / UNDO TASK ----------------
 
 @app.route("/tasks/<int:task_id>/complete", methods=["PUT"])
-def complete_task():
+def complete_task(task_id):
 
     if "user_id" not in session:
         return jsonify({"message": "Please login"}), 401
