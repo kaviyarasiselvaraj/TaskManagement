@@ -59,12 +59,25 @@ async function checkSession() {
         const heading = document.querySelector(".header-left h1");
         const profile = document.querySelector(".profile");
 
+        // BACKEND RETURNS name, NOT user_name
+
+        const userName = user.name || "User";
+
         if (heading) {
-            heading.textContent = `Good to see you ${user.user_name}.`;
+            heading.replaceChildren();
+
+            heading.appendChild(
+                document.createTextNode("Good to see you ")
+            );
+
+            const nameSpan = document.createElement("span");
+            nameSpan.textContent = userName + ".";
+
+            heading.appendChild(nameSpan);
         }
 
         if (profile) {
-            profile.textContent = user.user_name.charAt(0).toUpperCase();
+            profile.textContent = userName.charAt(0).toUpperCase();
         }
 
         return true;
@@ -151,25 +164,17 @@ function filterTasks() {
 
     const filteredTasks = allTasks.filter(task => {
 
-        // SEARCH BY TITLE AND DESCRIPTION
-
         const matchesSearch =
             String(task.title || "").toLowerCase().includes(searchValue) ||
             String(task.description || "").toLowerCase().includes(searchValue);
-
-        // SEARCH BY SELECTED CALENDAR DATE
 
         const matchesDate =
             selectedDate === "" ||
             normalizeDate(task.due_date) === selectedDate;
 
-        // FILTER BY STATUS
-
         const matchesStatus =
             selectedStatus === "All" ||
             getTaskStatus(task) === selectedStatus;
-
-        // FILTER BY PRIORITY
 
         const matchesPriority =
             selectedPriority === "All" ||
@@ -242,8 +247,6 @@ function displayTasks() {
         const taskCard = document.createElement("div");
         taskCard.className = "task-item";
 
-        // TASK INFORMATION
-
         const taskInfo = document.createElement("div");
         taskInfo.className = "task-info";
 
@@ -252,8 +255,6 @@ function displayTasks() {
 
         const description = document.createElement("p");
         description.textContent = task.description || "No description";
-
-        // TASK DETAILS
 
         const details = document.createElement("div");
         details.className = "task-meta";
@@ -288,8 +289,6 @@ function displayTasks() {
         details.append(priority, date, status);
         taskInfo.append(title, description, details);
 
-        // ACTION BUTTONS
-
         const actions = document.createElement("div");
         actions.className = "task-actions";
 
@@ -307,14 +306,10 @@ function displayTasks() {
         deleteBtn.className = "delete-btn";
         deleteBtn.textContent = "Delete";
 
-        // EXPIRED TASK RULES
-
         if (expired) {
             completeBtn.disabled = true;
             editBtn.disabled = true;
         }
-
-        // BUTTON EVENTS
 
         completeBtn.addEventListener("click", () => {
             toggleComplete(task);
@@ -502,13 +497,7 @@ function updateAnalytics() {
 // SEARCH AND FILTER EVENT LISTENERS
 
 searchTask.addEventListener("input", displayTasks);
-
-// CALENDAR DATE SEARCH EVENT
-
 dateSearch.addEventListener("change", displayTasks);
-
-// CLEAR DATE ALSO REFRESHES RESULTS
-
 statusFilter.addEventListener("change", displayTasks);
 priorityFilter.addEventListener("change", displayTasks);
 sortTasksSelect.addEventListener("change", displayTasks);
@@ -679,21 +668,9 @@ async function toggleComplete(task) {
 
     try {
 
-        const response = await fetch(`/tasks/${task.id}`, {
+        const response = await fetch(`/tasks/${task.id}/complete`, {
 
-            method: "PUT",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                title: task.title,
-                description: task.description || "",
-                due_date: normalizeDate(task.due_date),
-                priority: task.priority,
-                status: newStatus
-            })
+            method: "PUT"
         });
 
         const result = await response.json();
@@ -754,14 +731,13 @@ function addLogoutButton() {
 
     if (!headerRight) return;
 
-    // PREVENT DUPLICATE LOGOUT BUTTON
-
     if (document.querySelector(".logout-btn")) return;
 
     const logoutBtn = document.createElement("button");
 
     logoutBtn.textContent = "Logout";
     logoutBtn.className = "logout-btn";
+    logoutBtn.type = "button";
 
     logoutBtn.addEventListener("click", async () => {
 
@@ -776,10 +752,13 @@ function addLogoutButton() {
             });
 
             if (response.ok) {
-                window.location.href = "/login.html";
+                window.location.replace("/login.html");
+            } else {
+                alert("Logout failed. Please try again.");
             }
 
         } catch (error) {
+            console.error(error);
             alert("Unable to logout.");
         }
     });
@@ -795,6 +774,8 @@ async function startApp() {
     const loggedIn = await checkSession();
 
     if (!loggedIn) return;
+
+    // ADD LOGOUT BUTTON AFTER SESSION CHECK
 
     addLogoutButton();
 
