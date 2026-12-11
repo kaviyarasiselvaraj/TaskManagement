@@ -1,125 +1,92 @@
 
 from flask import Flask, request, jsonify, send_from_directory, session
 from werkzeug.security import generate_password_hash, check_password_hash
-from database import get_db_connection
+from backend.database import get_db_connection
+from datetime import date
+from pathlib import Path
 import os
 
 app = Flask(__name__)
 
-app.secret_key = "taskflow_development_secret_key_change_later"
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
 
-FRONTEND_FOLDER = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), '..', 'frontend')
-)
+app.secret_key = os.getenv("SECRET_KEY", "taskflow_development_secret_key_change_later")
 
 
-# FRONTEND PAGES
-
-@app.route('/')
+@app.route("/")
 def home():
-
-    if 'user_id' in session:
-        return send_from_directory(FRONTEND_FOLDER, 'index.html')
-
-    return send_from_directory(FRONTEND_FOLDER, 'login.html')
+    return send_from_directory(FRONTEND_DIR, "index.html")
 
 
-@app.route('/<page>')
+@app.route("/<path:page>")
 def frontend_pages(page):
-
-    allowed_pages = [
-        'login.html',
-        'register.html',
-        'style.css',
-        'script.js'
-    ]
-
-    if page in allowed_pages:
-        return send_from_directory(FRONTEND_FOLDER, page)
-
-    return "Page not found", 404
+    return send_from_directory(FRONTEND_DIR, page)
 
 
-# USER REGISTRATION
+# ---------------- REGISTER ----------------
 
-@app.route('/register', methods=['POST'])
+@app.route("/register", methods=["POST"])
 def register():
 
     data = request.get_json()
 
-    if not data:
-        return jsonify({'message': 'Invalid request'}), 400
-
-    name = data.get('name', '').strip()
-    email = data.get('email', '').strip()
-    password = data.get('password', '')
+    name = data.get("name")
+    email = data.get("email")
+    password = data.get("password")
 
     if not name or not email or not password:
-        return jsonify({'message': 'All fields are required'}), 400
-
-    if len(password) < 8:
-        return jsonify({
-            'message': 'Password must contain at least 8 characters'
-        }), 400
-
-    hashed_password = generate_password_hash(password)
+        return jsonify({"message": "All fields are required"}), 400
 
     connection = get_db_connection()
     cursor = connection.cursor()
 
     try:
+        cursor.execute(
+            "SELECT id FROM users WHERE email = %s",
+            (email,)
+        )
+
+        if cursor.fetchone():
+            return jsonify({"message": "Email already registered"}), 409
+
+        hashed_password = generate_password_hash(password)
 
         cursor.execute(
-            """
-            INSERT INTO users (name, email, password_hash)
-            VALUES (%s, %s, %s)
-            """,
+            "INSERT INTO users (name, email, password_hash) VALUES (%s, %s, %s)",
             (name, email, hashed_password)
         )
 
         connection.commit()
 
-        return jsonify({
-            'message': 'Registration successful! You can now login.'
-        }), 201
+        return jsonify({"message": "Registration successful"}), 201
 
-    except Exception as error:
-
+    except Exception as e:
         connection.rollback()
-        print("Registration error:", error)
-
-        return jsonify({
-            'message': 'Email already exists or registration failed.'
-        }), 400
+        return jsonify({"message": str(e)}), 500
 
     finally:
         cursor.close()
         connection.close()
 
 
-# USER LOGIN
+# ---------------- LOGIN ----------------
 
-@app.route('/login', methods=['POST'])
+@app.route("/login", methods=["POST"])
 def login():
 
     data = request.get_json()
 
-    if not data:
-        return jsonify({'message': 'Invalid request'}), 400
-
-    email = data.get('email', '').strip()
-    password = data.get('password', '')
+    email = data.get("email")
+    password = data.get("password")
 
     if not email or not password:
-        return jsonify({
-            'message': 'Enter email and password'
-        }), 400
+        return jsonify({"message": "Email and password required"}), 400
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
     try:
-
         cursor.execute(
             "SELECT * FROM users WHERE email = %s",
             (email,)
@@ -127,256 +94,200 @@ def login():
 
         user = cursor.fetchone()
 
-        if user and check_password_hash(
-            user['password_hash'], password
-        ):
+        if user and check_password_hash(user["password_hash"], password):
 
-            session.clear()
-            session['user_id'] = user['id']
-            session['user_name'] = user['name']
+            session["user_id"] = user["id"]
+            session["user_name"] = user["name"]
 
             return jsonify({
-                'message': 'Login successful!',
-                'user': user['name']
+                "message": "Login successful",
+                "name": user["name"]
             }), 200
 
-        return jsonify({
-            'message': 'Invalid email or password'
-        }), 401
+        return jsonify({"message": "Invalid email or password"}), 401
 
     finally:
         cursor.close()
         connection.close()
 
 
-# USER LOGOUT
+# ---------------- CHECK SESSION ----------------
 
-@app.route('/logout', methods=['POST'])
+@app.route("/check-session", methods=["GET"])
+def check_session():
+
+    if "user_id" not in session:
+        return jsonify({"loggedIn": False}), 401
+
+    return jsonify({
+        "loggedIn": True,
+        "user_id": session["user_id"],
+        "name": session.get("user_name")
+    }), 200
+
+
+# ---------------- LOGOUT ----------------
+
+@app.route("/logout", methods=["POST"])
 def logout():
 
     session.clear()
 
-    return jsonify({
-        'message': 'Logged out successfully'
-    }), 200
+    return jsonify({"message": "Logged out successfully"}), 200
 
 
-# CHECK LOGIN SESSION
+# ---------------- UPDATE EXPIRED TASKS ----------------
 
-@app.route('/check-session')
-def check_session():
+def update_expired_tasks(cursor, user_id):
 
-    if 'user_id' in session:
-
-        return jsonify({
-            'logged_in': True,
-            'user_id': session['user_id'],
-            'user_name': session['user_name']
-        }), 200
-
-    return jsonify({
-        'logged_in': False
-    }), 401
+    cursor.execute(
+        """
+        UPDATE tasks
+        SET status = 'Expired'
+        WHERE user_id = %s
+        AND due_date < CURDATE()
+        AND status = 'Pending'
+        """,
+        (user_id,)
+    )
 
 
-# CREATE AND VIEW TASKS
+# ---------------- GET AND CREATE TASKS ----------------
 
-@app.route('/tasks', methods=['GET', 'POST'])
+@app.route("/tasks", methods=["GET", "POST"])
 def tasks():
 
-    if 'user_id' not in session:
-        return jsonify({
-            'message': 'Please login first'
-        }), 401
+    if "user_id" not in session:
+        return jsonify({"message": "Please login"}), 401
+
+    user_id = session["user_id"]
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
     try:
 
-        # CREATE TASK
+        update_expired_tasks(cursor, user_id)
+        connection.commit()
 
-        if request.method == 'POST':
+        if request.method == "GET":
+
+            cursor.execute(
+                """
+                SELECT id, user_id, title, description,
+                       due_date, priority, status, created_at
+                FROM tasks
+                WHERE user_id = %s
+                ORDER BY created_at DESC
+                """,
+                (user_id,)
+            )
+
+            task_list = cursor.fetchall()
+
+            for task in task_list:
+                if task["due_date"]:
+                    task["due_date"] = task["due_date"].strftime("%Y-%m-%d")
+
+                if task["created_at"]:
+                    task["created_at"] = task["created_at"].strftime("%Y-%m-%d %H:%M:%S")
+
+            return jsonify(task_list), 200
+
+        if request.method == "POST":
 
             data = request.get_json()
 
-            if not data:
-                return jsonify({
-                    'message': 'Invalid request'
-                }), 400
+            title = data.get("title")
+            description = data.get("description", "")
+            due_date = data.get("due_date")
+            priority = data.get("priority", "Medium")
 
-            title = data.get('title', '').strip()
-            description = data.get('description', '')
-            due_date = data.get('due_date') or None
-            priority = data.get('priority', 'Medium')
+            if not title or not due_date:
+                return jsonify({"message": "Title and due date required"}), 400
 
-            if not title:
-                return jsonify({
-                    'message': 'Task title is required'
-                }), 400
+            if priority not in ["Low", "Medium", "High"]:
+                return jsonify({"message": "Invalid priority"}), 400
 
-            if priority not in ['High', 'Medium', 'Low']:
-                return jsonify({
-                    'message': 'Invalid priority'
-                }), 400
+            if date.fromisoformat(due_date) < date.today():
+                return jsonify({"message": "Cannot create a task with a past due date"}), 400
 
             cursor.execute(
                 """
                 INSERT INTO tasks
-                (user_id, title, description, due_date, priority)
-                VALUES (%s, %s, %s, %s, %s)
+                (user_id, title, description, due_date, priority, status)
+                VALUES (%s, %s, %s, %s, %s, 'Pending')
                 """,
-                (
-                    session['user_id'],
-                    title,
-                    description,
-                    due_date,
-                    priority
-                )
+                (user_id, title, description, due_date, priority)
             )
 
             connection.commit()
 
-            return jsonify({
-                'message': 'Task created successfully!'
-            }), 201
+            return jsonify({"message": "Task created successfully"}), 201
 
-        # AUTOMATICALLY UPDATE EXPIRED TASKS
+    except ValueError:
+        return jsonify({"message": "Invalid date format"}), 400
 
-        cursor.execute(
-            """
-            UPDATE tasks
-            SET status = 'Expired'
-            WHERE user_id = %s
-            AND status = 'Pending'
-            AND due_date < CURDATE()
-            """,
-            (session['user_id'],)
-        )
-
-        connection.commit()
-
-        # GET ALL TASKS
-
-        cursor.execute(
-            """
-            SELECT id, title, description, due_date, priority, status
-            FROM tasks
-            WHERE user_id = %s
-            ORDER BY id DESC
-            """,
-            (session['user_id'],)
-        )
-
-        all_tasks = cursor.fetchall()
-
-        for task in all_tasks:
-
-            if task['due_date']:
-                task['due_date'] = task['due_date'].isoformat()
-
-        return jsonify(all_tasks), 200
+    except Exception as e:
+        connection.rollback()
+        return jsonify({"message": str(e)}), 500
 
     finally:
         cursor.close()
         connection.close()
 
 
-# UPDATE TASK
+# ---------------- UPDATE TASK ----------------
 
-@app.route('/tasks/<int:task_id>', methods=['PUT'])
+@app.route("/tasks/<int:task_id>", methods=["PUT"])
 def update_task(task_id):
 
-    if 'user_id' not in session:
-        return jsonify({
-            'message': 'Please login first'
-        }), 401
+    if "user_id" not in session:
+        return jsonify({"message": "Please login"}), 401
 
+    user_id = session["user_id"]
     data = request.get_json()
-
-    if not data:
-        return jsonify({
-            'message': 'Invalid request'
-        }), 400
 
     connection = get_db_connection()
     cursor = connection.cursor(dictionary=True)
 
     try:
 
-        # CHECK TASK OWNER AND CURRENT STATUS
+        update_expired_tasks(cursor, user_id)
+        connection.commit()
 
         cursor.execute(
-            """
-            SELECT id, status, due_date
-            FROM tasks
-            WHERE id = %s AND user_id = %s
-            """,
-            (task_id, session['user_id'])
+            "SELECT * FROM tasks WHERE id = %s AND user_id = %s",
+            (task_id, user_id)
         )
 
-        existing_task = cursor.fetchone()
+        task = cursor.fetchone()
 
-        if not existing_task:
-            return jsonify({
-                'message': 'Task not found'
-            }), 404
+        if not task:
+            return jsonify({"message": "Task not found"}), 404
 
-        # EXPIRED TASK CANNOT BE UPDATED
+        if task["status"] == "Expired":
+            return jsonify({"message": "Expired tasks cannot be edited"}), 400
 
-        if existing_task['status'] == 'Expired':
-            return jsonify({
-                'message': 'Expired tasks cannot be edited or completed.'
-            }), 400
+        if task["status"] == "Completed":
+            return jsonify({"message": "Completed tasks cannot be edited"}), 400
 
-        # CHECK IF TASK HAS EXPIRED
+        title = data.get("title", task["title"])
+        description = data.get("description", task["description"])
+        due_date = data.get("due_date", task["due_date"])
+        priority = data.get("priority", task["priority"])
 
-        cursor.execute(
-            """
-            UPDATE tasks
-            SET status = 'Expired'
-            WHERE id = %s
-            AND user_id = %s
-            AND status = 'Pending'
-            AND due_date < CURDATE()
-            """,
-            (task_id, session['user_id'])
-        )
+        if not title or not due_date:
+            return jsonify({"message": "Title and due date required"}), 400
 
-        if cursor.rowcount > 0:
-            connection.commit()
+        if priority not in ["Low", "Medium", "High"]:
+            return jsonify({"message": "Invalid priority"}), 400
 
-            return jsonify({
-                'message': 'Task has expired and cannot be updated.'
-            }), 400
+        if isinstance(due_date, date):
+            due_date = due_date.strftime("%Y-%m-%d")
 
-        title = data.get('title', '').strip()
-        description = data.get('description', '')
-        due_date = data.get('due_date') or None
-        priority = data.get('priority', 'Medium')
-        status = data.get('status', 'Pending')
-
-        if not title:
-            return jsonify({
-                'message': 'Task title is required'
-            }), 400
-
-        if priority not in ['High', 'Medium', 'Low']:
-            return jsonify({
-                'message': 'Invalid priority'
-            }), 400
-
-        if status not in ['Pending', 'Completed']:
-            return jsonify({
-                'message': 'Invalid status'
-            }), 400
-
-        # COMPLETED TASKS MUST REMAIN COMPLETED
-
-        if existing_task['status'] == 'Completed':
-            status = 'Completed'
-
-        # UPDATE TASK DETAILS
+        if date.fromisoformat(due_date) < date.today():
+            return jsonify({"message": "Due date cannot be in the past"}), 400
 
         cursor.execute(
             """
@@ -384,57 +295,95 @@ def update_task(task_id):
             SET title = %s,
                 description = %s,
                 due_date = %s,
-                priority = %s,
-                status = %s
+                priority = %s
             WHERE id = %s AND user_id = %s
             """,
-            (
-                title,
-                description,
-                due_date,
-                priority,
-                status,
-                task_id,
-                session['user_id']
-            )
+            (title, description, due_date, priority, task_id, user_id)
         )
 
         connection.commit()
 
-        # CHECK NEW DUE DATE
+        return jsonify({"message": "Task updated successfully"}), 200
 
-        cursor.execute(
-            """
-            UPDATE tasks
-            SET status = 'Expired'
-            WHERE id = %s
-            AND user_id = %s
-            AND status = 'Pending'
-            AND due_date < CURDATE()
-            """,
-            (task_id, session['user_id'])
-        )
+    except ValueError:
+        return jsonify({"message": "Invalid date format"}), 400
 
-        connection.commit()
-
-        return jsonify({
-            'message': 'Task updated successfully!'
-        }), 200
+    except Exception as e:
+        connection.rollback()
+        return jsonify({"message": str(e)}), 500
 
     finally:
         cursor.close()
         connection.close()
 
 
-# DELETE TASK
+# ---------------- COMPLETE / UNDO TASK ----------------
 
-@app.route('/tasks/<int:task_id>', methods=['DELETE'])
+@app.route("/tasks/<int:task_id>/complete", methods=["PUT"])
+def complete_task():
+
+    if "user_id" not in session:
+        return jsonify({"message": "Please login"}), 401
+
+    user_id = session["user_id"]
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+
+    try:
+
+        update_expired_tasks(cursor, user_id)
+        connection.commit()
+
+        cursor.execute(
+            "SELECT * FROM tasks WHERE id = %s AND user_id = %s",
+            (task_id, user_id)
+        )
+
+        task = cursor.fetchone()
+
+        if not task:
+            return jsonify({"message": "Task not found"}), 404
+
+        if task["status"] == "Expired":
+            return jsonify({"message": "Expired tasks cannot be completed"}), 400
+
+        new_status = "Pending" if task["status"] == "Completed" else "Completed"
+
+        cursor.execute(
+            """
+            UPDATE tasks
+            SET status = %s
+            WHERE id = %s AND user_id = %s
+            """,
+            (new_status, task_id, user_id)
+        )
+
+        connection.commit()
+
+        return jsonify({
+            "message": "Task status updated",
+            "status": new_status
+        }), 200
+
+    except Exception as e:
+        connection.rollback()
+        return jsonify({"message": str(e)}), 500
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+# ---------------- DELETE TASK ----------------
+
+@app.route("/tasks/<int:task_id>", methods=["DELETE"])
 def delete_task(task_id):
 
-    if 'user_id' not in session:
-        return jsonify({
-            'message': 'Please login first'
-        }), 401
+    if "user_id" not in session:
+        return jsonify({"message": "Please login"}), 401
+
+    user_id = session["user_id"]
 
     connection = get_db_connection()
     cursor = connection.cursor()
@@ -442,28 +391,29 @@ def delete_task(task_id):
     try:
 
         cursor.execute(
-            """
-            DELETE FROM tasks
-            WHERE id = %s AND user_id = %s
-            """,
-            (task_id, session['user_id'])
+            "DELETE FROM tasks WHERE id = %s AND user_id = %s",
+            (task_id, user_id)
         )
-
-        if cursor.rowcount == 0:
-            return jsonify({
-                'message': 'Task not found'
-            }), 404
 
         connection.commit()
 
-        return jsonify({
-            'message': 'Task deleted successfully!'
-        }), 200
+        if cursor.rowcount == 0:
+            return jsonify({"message": "Task not found"}), 404
+
+        return jsonify({"message": "Task deleted successfully"}), 200
+
+    except Exception as e:
+        connection.rollback()
+        return jsonify({"message": str(e)}), 500
 
     finally:
         cursor.close()
         connection.close()
 
 
-if __name__ == '__main__':
-    app.run(debug=True)
+if __name__ == "__main__":
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000)),
+        debug=True
+    )
